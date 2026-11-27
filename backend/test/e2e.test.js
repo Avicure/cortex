@@ -29,7 +29,7 @@ async function boot({ cartNodes = CART } = {}) {
       const m = JSON.parse(raw); if (m.type !== 'command') return;
       assert.equal(m.sig, signCommand(dev.secret, m)); log.push(m.action);
       let data = {};
-      if (m.action === 'click' && m.args.i === 4 && !global.__incart) global.__incart = true;
+      if (m.action === 'click' && JSON.parse(m.argsRaw).i === 4 && !global.__incart) global.__incart = true;
       if (m.action === 'snapshot') data = { nodes: global.__incart ? cartNodes : SEARCH };
       ws.send(JSON.stringify({ type: 'result', id: m.id, ok: true, data }));
     });
