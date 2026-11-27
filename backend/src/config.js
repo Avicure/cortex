@@ -10,7 +10,8 @@ const config = {
   dbPath: process.env.DB_PATH || './data/cortex.db',
   telegramToken: process.env.TELEGRAM_BOT_TOKEN || '',
   geminiKey: process.env.GEMINI_API_KEY || '',
-  geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+  // Comma list, tried in order. Google retires models quickly (2.5-flash already 404s for new keys).
+  geminiModels: (process.env.GEMINI_MODELS || 'gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-flash-latest').split(',').map((s) => s.trim()).filter(Boolean),
   // Optional fallback: any OpenAI-compatible chat endpoint (OpenRouter, Groq, a FreeLLMAPI proxy, ...).
   fallbackBaseUrl: process.env.LLM_FALLBACK_BASE_URL || '', // e.g. https://openrouter.ai/api/v1
   fallbackKey: process.env.LLM_FALLBACK_API_KEY || '',

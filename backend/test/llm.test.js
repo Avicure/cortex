@@ -1,6 +1,6 @@
 const test = require('node:test'); const assert = require('node:assert');
 const { openDb, makeStore } = require('../src/db'); const { makeGemini } = require('../src/gemini');
-const base = { geminiKey: 'g', geminiModel: 'm', geminiDailyCalls: 100, timezoneOffsetMin: 330, fallbackBaseUrl: 'https://fb.example/v1', fallbackKey: 'k', fallbackModel: 'x' };
+const base = { geminiKey: 'g', geminiModels: ['m'], geminiDailyCalls: 100, timezoneOffsetMin: 330, fallbackBaseUrl: 'https://fb.example/v1', fallbackKey: 'k', fallbackModel: 'x' };
 const store = () => makeStore(openDb(':memory:'));
 test('uses gemini and redacts the prompt', async () => {
   let body; const f = async (u, o) => { body = o.body; return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"a":1}' }] } }] }) }; };

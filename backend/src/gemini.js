@@ -16,18 +16,25 @@ function makeGemini(config, store, fetchImpl = fetch) {
     if (!config.geminiKey) throw new Error('GEMINI_API_KEY is not set');
     const used = store.bumpUsage('gemini', config.timezoneOffsetMin);
     if (used > config.geminiDailyCalls) throw new Error('Daily AI call cap reached');
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${config.geminiModel}:generateContent`;
-    const res = await fetchImpl(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': config.geminiKey },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0.2, maxOutputTokens: 1024 },
-      }),
-    });
-    if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
-    const data = await res.json();
-    return parseJson(data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '');
+    const models = config.geminiModels || [config.geminiModel];
+    let lastErr;
+    for (const model of models) {
+      try {
+        const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': config.geminiKey },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.2, maxOutputTokens: 1024 },
+          }),
+          signal: AbortSignal.timeout(25000),
+        });
+        if (!res.ok) throw new Error(`Gemini ${model} HTTP ${res.status}`);
+        const data = await res.json();
+        return parseJson(data?.candidates?.[0]?.content?.parts?.map((p) => p.text).filter(Boolean).join('') || '');
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr;
   }
 
   async function viaFallback(prompt) {
