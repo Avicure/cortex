@@ -11,6 +11,10 @@ const config = {
   telegramToken: process.env.TELEGRAM_BOT_TOKEN || '',
   geminiKey: process.env.GEMINI_API_KEY || '',
   geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+  // Optional fallback: any OpenAI-compatible chat endpoint (OpenRouter, Groq, a FreeLLMAPI proxy, ...).
+  fallbackBaseUrl: process.env.LLM_FALLBACK_BASE_URL || '', // e.g. https://openrouter.ai/api/v1
+  fallbackKey: process.env.LLM_FALLBACK_API_KEY || '',
+  fallbackModel: process.env.LLM_FALLBACK_MODEL || '',
   // Single-use code the owner sends as "/start CODE" to claim the bot. Ignored once an owner exists.
   ownerClaimCode: process.env.OWNER_CLAIM_CODE || '',
   // Optional comma list of Telegram user ids that are allowed from the start.
