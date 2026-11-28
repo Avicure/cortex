@@ -12,16 +12,5 @@ cd ~
 [ -d cortex ] || git clone https://github.com/Avicure/cortex.git
 cd cortex && git pull --ff-only || true
 cd backend && npm ci --omit=dev
-ENVF=~/.cortex.env
-if [ ! -f "$ENVF" ]; then
-  echo
-  echo "Paste the values when asked. Nothing is shown on screen while you paste; that is normal. Press Enter after each."
-  read -r -s -p "Telegram bot token: " TG; echo
-  read -r -s -p "Gemini API key: " GK; echo
-  CODE=$(node -e 'console.log(require("crypto").randomBytes(4).toString("hex"))')
-  umask 077
-  { echo "TELEGRAM_BOT_TOKEN=$TG"; echo "GEMINI_API_KEY=$GK"; echo "OWNER_CLAIM_CODE=$CODE"; echo "PORT=8080"; echo "DB_PATH=$HOME/cortex-data/cortex.db"; } > "$ENVF"
-  mkdir -p ~/cortex-data
-  echo "Your owner code is: $CODE  (send this to the bot as: /start $CODE)"
-fi
+[ -f ~/.cortex.env ] || bash ~/cortex/termux/keys.sh
 echo "Setup done. Start with:  bash ~/cortex/termux/start.sh"
