@@ -28,6 +28,20 @@ function subtree(nodes, rootIdx, cm = childrenMap(nodes)) {
   return out;
 }
 
+// Compact one-line-per-node dump for debugging selectors. Only nodes with text, description or a click action.
+function dumpTree(nodes, max = 6000) {
+  const lines = [];
+  for (const n of nodes) {
+    const l = label(n);
+    if (!l && !n.c && !/search|edit/i.test(String(n.id || ''))) continue;
+    const id = n.id ? String(n.id).split('/').pop() : '';
+    lines.push(`${n.i}${n.c ? '*' : ''} ${l.slice(0, 50)}${n.t && n.d && n.t !== n.d ? ' |d:' + String(n.d).slice(0, 30) : ''}${id ? ' #' + id : ''}`);
+  }
+  let out = '', cut = false;
+  for (const ln of lines) { if (out.length + ln.length + 1 > max) { cut = true; break; } out += ln + '\n'; }
+  return out + (cut ? '...(cut)' : '');
+}
+
 function findByText(nodes, re) {
   return nodes.find((n) => re.test(label(n)));
 }
@@ -90,4 +104,4 @@ function parseCart(nodes) {
   return { items, total };
 }
 
-module.exports = { label, parsePrice, extractCandidates, parseCart, findByText, subtree, childrenMap, PRICE };
+module.exports = { dumpTree, label, parsePrice, extractCandidates, parseCart, findByText, subtree, childrenMap, PRICE };

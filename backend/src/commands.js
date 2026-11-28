@@ -34,7 +34,7 @@ function makeRouter({ store, config, bridge, brain, tg }) {
       case '/start':
       case '/help':
         return tg.send(chatId,
-          'Cortex is ready.\n\n/pair  connect your Android phone\n/status  what is connected\n/remember key = value  teach me (e.g. usual_groceries = Amul milk, brown bread)\n/memory  show what I know\n/forget key\n/log  recent actions\n/stop  KILL SWITCH: stop everything now\n/resume  turn Cortex back on\n/unpair  disconnect all phones\n\nOr just say what you want: "order 2 Amul milk and brown bread".');
+          'Cortex is ready.\n\n/pair  connect your Android phone\n/status  what is connected\n/remember key = value  teach me (e.g. usual_groceries = Amul milk, brown bread)\n/memory  show what I know\n/forget key\n/log  recent actions\n/screen  show what the phone screen looks like to Cortex (for debugging)\n/stop  KILL SWITCH: stop everything now\n/resume  turn Cortex back on\n/unpair  disconnect all phones\n\nOr just say what you want: "order 2 Amul milk and brown bread".');
       case '/pair': {
         const code = store.createPairCode(user.id, config.pairCodeTtlSec);
         return tg.send(chatId, `Pairing code: ${code}\nOpen the Cortex app on your phone and enter it. It works once, for ${Math.round(config.pairCodeTtlSec / 60)} minutes.`);
@@ -55,6 +55,7 @@ function makeRouter({ store, config, bridge, brain, tg }) {
       }
       case '/forget': store.delMemory(user.id, arg.trim().toLowerCase().replace(/\s+/g, '_')); return tg.send(chatId, 'Forgotten.');
       case '/memory': { const mm = store.allMemory(user.id); return tg.send(chatId, mm.length ? mm.map((x) => `${x.key}: ${x.value}`).join('\n') : 'Nothing saved yet.'); }
+      case '/screen': return brain.screen(user, chatId);
       case '/log': {
         const rows = store.recentAudit(user.id, 15).reverse();
         return tg.send(chatId, rows.map((r) => `${new Date(r.ts + 330 * 60000).toISOString().slice(5, 16).replace('T', ' ')} ${r.kind}`).join('\n') || 'No activity yet.');

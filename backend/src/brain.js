@@ -3,6 +3,7 @@
 const { redact, redactTree } = require('./redact');
 const { cartHash } = require('./safety');
 const adapters = require('./adapters');
+const { dumpTree } = require('./adapters/tree');
 
 class Stopped extends Error {}
 
@@ -76,7 +77,8 @@ function makeBrain({ store, config, bridge, gemini, safety, tg, adapter = adapte
       sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
       snapshot: async () => {
         const r = await bridge.execOn(device.id, 'snapshot', {});
-        return r.nodes || [];
+        run.lastTree = r.nodes || [];
+        return run.lastTree;
       },
       assertActive: async () => {
         if (run.cancelled || store.getUser(user.id).killed) throw new Stopped('Stopped');
@@ -127,6 +129,14 @@ function makeBrain({ store, config, bridge, gemini, safety, tg, adapter = adapte
       store.updateOrder(orderId, { status: e instanceof Stopped ? 'cancelled' : 'failed' });
       store.audit(user.id, 'order_error', e.message);
       await tg.send(chatId, `${msg} Nothing was paid.`);
+      if (!(e instanceof Stopped)) {
+        try {
+          const t = (await makeCtx(user, device, run).snapshot());
+          const d = dumpTree(t);
+          store.audit(user.id, 'screen_dump', d.slice(0, 4000));
+          await tg.send(chatId, 'Screen at the failure (for debugging):\n' + d.slice(0, 3800));
+        } catch (_) { /* phone may be gone */ }
+      }
     } finally {
       runs.delete(user.id);
     }
@@ -185,7 +195,15 @@ function makeBrain({ store, config, bridge, gemini, safety, tg, adapter = adapte
   }
   function resume(user) { store.setKilled(user.id, false); store.audit(user.id, 'kill_switch_off', {}); }
 
-  return { startOrder, handleCallback, kill, resume, parseRequest, simpleParse, decide, hasRun: (id) => runs.has(id) };
+  async function screen(user, chatId) {
+    const device = bridge.onlineDeviceFor(user.id);
+    if (!device) return tg.send(chatId, 'Phone not connected.');
+    try {
+      const r = await bridge.execOn(device.id, 'snapshot', {});
+      return tg.send(chatId, 'Current phone screen:\n' + (dumpTree(r.nodes || []).slice(0, 3800) || '(empty: accessibility sees nothing, the screen may be locked or the app blocks reading)'));
+    } catch (e) { return tg.send(chatId, 'Could not read the screen: ' + e.message); }
+  }
+  return { screen, startOrder, handleCallback, kill, resume, parseRequest, simpleParse, decide, hasRun: (id) => runs.has(id) };
 }
 
 module.exports = { makeBrain, Stopped };

@@ -5,6 +5,7 @@
 // STATUS: written without access to a phone. Selectors are best guesses from the public app and
 // are meant to be tuned from the first real device logs (see docs/TUNING.md).
 const { extractCandidates, parseCart, findByText, label } = require('./tree');
+const byIdOrText = (nodes, re) => findByText(nodes, re) || nodes.find((n) => re.test(String(n.id || '')));
 
 const SELECTORS = {
   packageName: 'in.swiggy.android',
@@ -28,7 +29,8 @@ async function openInstamart(ctx) {
 
 async function searchFor(ctx, query) {
   let tree = await ctx.snapshot();
-  const entry = findByText(tree, SELECTORS.searchEntry);
+  let entry = byIdOrText(tree, SELECTORS.searchEntry);
+  if (!entry) { await ctx.exec('scroll', { dir: 'up' }); await ctx.sleep(800); tree = await ctx.snapshot(); entry = byIdOrText(tree, SELECTORS.searchEntry); }
   if (!entry) throw new Error('Could not find the search box in Instamart');
   await ctx.exec('click', { i: entry.i });
   await ctx.sleep(800);
