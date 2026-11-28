@@ -1,0 +1,33 @@
+# Fly.io deploy config. App name must be unique on Fly; change "app" if the name is taken.
+app = "cortex-avicure"
+primary_region = "bom"
+
+[build]
+  dockerfile = "Dockerfile.fly"
+
+[env]
+  DB_PATH = "/data/cortex.db"
+  PORT = "8080"
+
+[mounts]
+  source = "cortex_data"
+  destination = "/data"
+  initial_size = "1gb"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+  [http_service.checks]
+    [http_service.checks.health]
+      grace_period = "10s"
+      interval = "30s"
+      method = "GET"
+      path = "/health"
+      timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
