@@ -23,17 +23,24 @@ class MainActivity : Activity() {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad * 2, pad, pad) }
         status = TextView(this).apply { textSize = 16f; text = "Status: ${CortexService.status}" }
         val code = EditText(this).apply { hint = "Pairing code from Telegram (/pair)"; inputType = android.text.InputType.TYPE_CLASS_NUMBER }
+        val server = EditText(this).apply { hint = "Server address"; setText(Prefs.serverUrl(this@MainActivity)); inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI }
+        val saveServer = Button(this).apply { text = "Save server address" }
         val pair = Button(this).apply { text = "Pair" }
         val a11y = Button(this).apply { text = "1. Open Accessibility settings" }
         val battery = Button(this).apply { text = "2. Allow background running" }
         col.addView(TextView(this).apply { text = "Cortex"; textSize = 24f })
-        col.addView(status); col.addView(code); col.addView(pair); col.addView(a11y); col.addView(battery)
+        col.addView(status); col.addView(server); col.addView(saveServer); col.addView(code); col.addView(pair); col.addView(a11y); col.addView(battery)
         setContentView(ScrollView(this).apply { addView(col) })
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
 
         CortexService.listener = { s -> runOnUiThread { status.text = "Status: $s" } }
         if (Prefs.deviceId(this) != null) CortexService.start(this)
 
+        saveServer.setOnClickListener {
+            val err = Prefs.setServerUrl(this, server.text.toString())
+            status.text = err ?: "Server address saved. If already paired, it reconnects on next start."
+            if (err == null && Prefs.deviceId(this) != null) CortexService.start(this)
+        }
         pair.setOnClickListener { doPair(code.text.toString().trim()) }
         a11y.setOnClickListener {
             Toast.makeText(this, "Find Cortex, turn it on. On Android 13+ you may first need: App info > ⋮ > Allow restricted settings.", Toast.LENGTH_LONG).show()

@@ -17,9 +17,9 @@ android {
         applicationId = "app.cortex.agent"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
-        val server = (project.findProperty("CORTEX_SERVER_URL") as String?) ?: "wss://CHANGE-ME.example.com/ws"
+        versionCode = 2
+        versionName = "0.1.1"
+        val server = (project.findProperty("CORTEX_SERVER_URL") as String?) ?: "ws://127.0.0.1:8080/ws"
         buildConfigField("String", "SERVER_URL", "\"$server\"")
     }
     signingConfigs {
